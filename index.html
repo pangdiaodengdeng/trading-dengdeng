@@ -3,146 +3,195 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>交易复盘工作台 · 数据库版</title>
+<title>交易复盘工作台</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   :root{
+    --side:224px;
     --bg:#080c13;--panel:#0f1621;--panel2:#141d2b;--line:#1d2836;
-    --text:#e7eef8;--muted:#7f92a8;--accent:#4c8dff;
+    --text:#e7eef8;--muted:#7f92a8;
     --up:#ff4d5e;--down:#0ec68a;--warn:#f0b429;
+    --pad:clamp(12px,1.5vw,26px);
+    --radius:14px;
   }
+  html{-webkit-text-size-adjust:100%}
   html,body{height:100%}
   body{
     background:
-      radial-gradient(1200px 500px at 15% -10%,rgba(76,141,255,.12),transparent 60%),
-      radial-gradient(900px 400px at 100% 0%,rgba(14,198,138,.08),transparent 60%),
+      radial-gradient(1200px 520px at 12% -12%,rgba(76,141,255,.13),transparent 62%),
+      radial-gradient(900px 420px at 100% 0%,rgba(14,198,138,.08),transparent 62%),
       var(--bg);
-    color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+    color:var(--text);
+    font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   }
-  .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+  .app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
 
-  .sidebar{position:sticky;top:0;height:100vh;padding:18px 12px;background:rgba(11,16,24,.88);
-    border-right:1px solid var(--line);display:flex;flex-direction:column;backdrop-filter:blur(8px)}
-  .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 14px}
-  .logo{width:34px;height:34px;border-radius:10px;flex:none;background:linear-gradient(135deg,#4c8dff,#0ec68a);
-    display:grid;place-items:center;font-weight:800;color:#06101d;font-size:15px}
-  .brand h1{font-size:13.5px;font-weight:700;letter-spacing:.3px}
-  .brand span{display:block;font-size:11px;color:var(--muted);font-weight:400}
-  nav{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:3px;padding-right:2px}
+  /* ================= 侧边栏 ================= */
+  .sidebar{
+    position:sticky;top:0;height:100vh;padding:16px 10px;
+    background:rgba(11,16,24,.9);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;backdrop-filter:blur(8px);z-index:40;
+  }
+  .brand{display:flex;align-items:center;gap:9px;padding:2px 8px 14px}
+  .logo{width:32px;height:32px;border-radius:10px;flex:none;background:linear-gradient(135deg,#4c8dff,#0ec68a);
+    display:grid;place-items:center;font-weight:800;color:#06101d;font-size:14px}
+  .brand h1{font-size:13px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .brand span{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+  nav{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:3px}
   nav::-webkit-scrollbar{width:5px}
   nav::-webkit-scrollbar-thumb{background:#1f2a3a;border-radius:99px}
-  .nav-group{font-size:10.5px;color:#4d5c70;letter-spacing:1px;padding:12px 10px 4px;font-weight:600}
-  .nav-btn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 11px;border-radius:9px;
-    border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;cursor:pointer;
-    font-family:inherit;transition:.15s;white-space:nowrap}
+  .nav-group{font-size:10px;color:#4d5c70;letter-spacing:1.2px;padding:12px 10px 4px;font-weight:600}
+  .nav-btn{
+    display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+    padding:8px 11px;border-radius:9px;border:1px solid transparent;
+    background:transparent;color:var(--muted);font-size:13px;cursor:pointer;
+    font-family:inherit;transition:.15s;white-space:nowrap;
+  }
   .nav-btn:hover{background:var(--panel2);color:var(--text)}
   .nav-btn.active{background:rgba(76,141,255,.14);border-color:rgba(76,141,255,.34);color:#cfe0ff;font-weight:600}
-  .nav-btn .ico{width:16px;text-align:center;font-size:12px;opacity:.85;flex:none}
-  .side-foot{font-size:11px;color:#54637a;padding:10px 8px 2px;line-height:1.7;border-top:1px solid var(--line);margin-top:8px}
-  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--down);margin-right:6px;box-shadow:0 0 8px var(--down)}
+  .nav-btn .ico{width:15px;text-align:center;font-size:11px;opacity:.85;flex:none}
+  .side-foot{font-size:10.5px;color:#54637a;padding:10px 8px 2px;line-height:1.7;
+    border-top:1px solid var(--line);margin-top:8px}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--down);
+    margin-right:6px;box-shadow:0 0 8px var(--down)}
 
-  main{padding:20px 24px 44px;min-width:0}
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-  .topbar h2{font-size:19px;font-weight:700}
+  /* ================= 主区 ================= */
+  main{padding:var(--pad);width:100%;max-width:1720px;margin:0 auto;min-width:0}
+  .topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+    flex-wrap:wrap;margin-bottom:clamp(12px,1.4vw,20px)}
+  .topbar h2{font-size:clamp(17px,1.4vw,21px);font-weight:700;letter-spacing:.2px;line-height:1.3}
   .topbar p{font-size:12px;color:var(--muted);margin-top:2px}
-  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;
-    background:rgba(14,198,138,.1);color:#5fe3b6;border:1px solid rgba(14,198,138,.25)}
+  .topbar-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11px;
+    background:rgba(14,198,138,.1);color:#5fe3b6;border:1px solid rgba(14,198,138,.25);white-space:nowrap}
   .badge.blue{background:rgba(76,141,255,.1);color:#9dc2ff;border-color:rgba(76,141,255,.28)}
-  .clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+  .clock{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted);white-space:nowrap}
 
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-  .card+.card{margin-top:14px}
-  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
-  .card-head h3{font-size:14px;font-weight:650}
-  .card-head h3 small{font-weight:400;color:var(--muted);margin-left:8px;font-size:11.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:clamp(12px,1.1vw,18px) clamp(13px,1.2vw,20px)}
+  .card+.card{margin-top:12px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-bottom:10px;flex-wrap:wrap}
+  .card-head h3{font-size:13.5px;font-weight:650}
+  .card-head h3 small{font-weight:400;color:var(--muted);margin-left:8px;font-size:11px}
 
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:14px}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
-  .kpi .k{font-size:11.5px;color:var(--muted)}
-  .kpi .v{font-size:21px;font-weight:750;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-  .kpi .s{font-size:11px;color:#5c6d82;margin-top:2px}
+  /* ================= 栅格 ================= */
+  .kpi-grid{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));margin-bottom:12px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:.2s}
+  .kpi:hover{border-color:rgba(76,141,255,.35)}
+  .kpi .k{font-size:11px;color:var(--muted);white-space:nowrap}
+  .kpi .v{font-size:clamp(18px,1.5vw,22px);font-weight:750;margin-top:3px;letter-spacing:-.4px;
+    font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi .s{font-size:10.5px;color:#5c6d82;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .grid-2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:12px}
+  .grid-2>.card{margin-top:0}
 
-  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  /* ================= 控件 ================= */
+  .tools{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
   .chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
     color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;transition:.15s}
   .chip:hover{color:var(--text)}
   .chip.active{background:rgba(76,141,255,.16);border-color:rgba(76,141,255,.45);color:#cfe0ff;font-weight:600}
-  .search{flex:1;min-width:150px;max-width:280px;padding:7px 12px;border-radius:9px;background:var(--panel2);
+  .search{flex:1;min-width:130px;max-width:260px;padding:6px 11px;border-radius:8px;background:var(--panel2);
     border:1px solid var(--line);color:var(--text);font-size:12.5px;font-family:inherit;outline:none}
   .search:focus{border-color:rgba(76,141,255,.5)}
-  .btn{padding:7px 13px;border-radius:9px;border:1px solid rgba(76,141,255,.4);background:rgba(76,141,255,.14);
-    color:#cfe0ff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+  .btn{padding:6px 13px;border-radius:8px;border:1px solid rgba(76,141,255,.4);background:rgba(76,141,255,.14);
+    color:#cfe0ff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
   .btn:hover{background:rgba(76,141,255,.24)}
   .btn.ghost{border-color:var(--line);background:var(--panel2);color:var(--muted);font-weight:400}
 
-  .table-wrap{overflow:auto;max-height:70vh;border-radius:12px;border:1px solid var(--line)}
-  .lib-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:880px}
-  .lib-table th{position:sticky;top:0;z-index:2;text-align:left;padding:9px 12px;background:#182231;
-    color:#a9bcd4;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line);font-size:11.5px}
-  .lib-table td{padding:9px 12px;border-bottom:1px solid rgba(29,40,54,.62);color:#cfdaea;vertical-align:top;
-    max-width:340px;word-break:break-word}
+  /* ================= 表格 ================= */
+  .table-wrap{overflow:auto;max-height:calc(100vh - 210px);border-radius:11px;
+    border:1px solid var(--line);-webkit-overflow-scrolling:touch}
+  .lib-table{width:100%;border-collapse:collapse;min-width:660px;
+    font-size:clamp(11.5px,.85vw,12.8px)}
+  .lib-table th{position:sticky;top:0;z-index:2;text-align:left;padding:8px 11px;background:#182231;
+    color:#a9bcd4;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--line);font-size:11px}
+  .lib-table td{padding:8px 11px;border-bottom:1px solid rgba(29,40,54,.62);color:#cfdaea;
+    vertical-align:top;max-width:340px;word-break:break-word}
   .lib-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .lib-table tbody tr:hover{background:rgba(76,141,255,.06)}
   .lib-table tbody tr:last-child td{border-bottom:none}
   .lib-table .dim{color:#4d5c70}
-  .up{color:var(--up)!important}.down{color:var(--down)!important}.warn{color:var(--warn)}
-  .pill{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+
+  .up{color:var(--up)!important}
+  .down{color:var(--down)!important}
+  .warn{color:var(--warn)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:6px;font-size:10.5px;font-weight:600;white-space:nowrap}
   .pill.buy{background:rgba(255,77,94,.14);color:#ff8b96}
   .pill.cut{background:rgba(14,198,138,.14);color:#57d9ad}
   .pill.hold{background:rgba(240,180,41,.14);color:#f0c65a}
   .pill.watch{background:rgba(76,141,255,.14);color:#9dc2ff}
-  .hint{font-size:11.5px;color:#586880;margin-top:10px;line-height:1.7}
-  .hint code{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#9dc2ff}
 
-  .banner{background:linear-gradient(90deg,rgba(76,141,255,.12),rgba(14,198,138,.07));
-    border:1px solid rgba(76,141,255,.28);border-radius:12px;padding:13px 16px;margin-bottom:14px}
-  .banner .t{font-size:12px;color:var(--muted)}
-  .banner .m{font-size:15px;font-weight:700;margin-top:3px;color:#e7eef8}
+  .hint{font-size:11px;color:#586880;margin-top:9px;line-height:1.7}
+  .hint code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#9dc2ff}
 
-  .insights{list-style:none;display:flex;flex-direction:column;gap:9px}
-  .insights li{font-size:13px;color:#c3d1e2;padding-left:16px;position:relative;line-height:1.7}
-  .insights li::before{content:'';position:absolute;left:2px;top:9px;width:6px;height:6px;border-radius:2px;
+  /* ================= 总结页组件 ================= */
+  .banner{background:linear-gradient(100deg,rgba(76,141,255,.13),rgba(14,198,138,.06));
+    border:1px solid rgba(76,141,255,.26);border-radius:12px;padding:13px 15px}
+  .banner .t{font-size:11px;color:var(--muted);letter-spacing:.3px}
+  .banner .m{font-size:clamp(14px,1.2vw,16px);font-weight:700;margin-top:4px;line-height:1.5}
+  .banner .meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-size:11.5px;color:#8fa3ba}
+  .banner .meta b{color:#cfe0ff;font-weight:600}
+
+  .insights{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .insights li{font-size:12.5px;color:#c3d1e2;padding-left:15px;position:relative;line-height:1.7}
+  .insights li::before{content:'';position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:2px;
     background:linear-gradient(135deg,#4c8dff,#0ec68a)}
-  .insights b{color:#fff}
+  .insights b{color:#fff;font-weight:600}
 
-  .watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-  .watch{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 15px}
-  .watch .w-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
-  .watch .w-name{font-size:15px;font-weight:700}
-  .watch .w-price{font-size:15px;font-weight:700;color:#ff8b96;font-variant-numeric:tabular-nums}
-  .watch .row{font-size:12.5px;color:#b6c6da;margin-top:5px;line-height:1.65}
-  .watch .row span{color:#5c6d82;margin-right:6px}
+  .watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:11px}
+  .watch{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+  .watch .w-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px}
+  .watch .w-name{font-size:14.5px;font-weight:700}
+  .watch .w-price{font-size:14.5px;font-weight:700;color:#ff8b96;font-variant-numeric:tabular-nums}
+  .watch .row{font-size:12px;color:#b6c6da;margin-top:4px;line-height:1.65}
+  .watch .row span{color:#5c6d82;margin-right:5px}
 
-  .news-item{padding:12px 2px;border-bottom:1px solid rgba(29,40,54,.7);cursor:pointer}
-  .news-item:last-child{border-bottom:none}
-  .news-meta{display:flex;gap:10px;align-items:center;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
-  .tag{padding:1px 8px;border-radius:5px;background:rgba(76,141,255,.12);color:#9dc2ff;font-size:11px}
-  .news-title{font-size:13.5px;font-weight:600;margin:5px 0 0}
-  .news-sum{font-size:12.5px;color:var(--muted);max-height:0;overflow:hidden;transition:.28s}
-  .news-item.open .news-sum{max-height:220px;margin-top:6px}
-  .reports{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-  .report{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}
-  .report h4{font-size:13.5px;font-weight:600;margin:6px 0 8px;line-height:1.5}
-  .report .r-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
-  .src-table{width:100%;border-collapse:collapse;font-size:12.5px}
-  .src-table th,.src-table td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(29,40,54,.6)}
-  .src-table th{color:var(--muted);font-weight:500;font-size:11.5px}
   .hidden{display:none!important}
 
-  @media (max-width:900px){
+  /* ================= 响应式 ================= */
+  @media (max-width:1280px){
+    :root{--side:196px}
+    .nav-btn{font-size:12.5px;padding:7px 10px}
+  }
+
+  @media (max-width:1024px){
     .app{grid-template-columns:1fr}
-    .sidebar{position:sticky;top:0;z-index:30;height:auto;flex-direction:column;padding:8px 10px 6px}
+    .sidebar{position:sticky;top:0;height:auto;flex-direction:column;padding:8px 10px 6px;
+      border-right:none;border-bottom:1px solid var(--line)}
     .brand{padding:0 0 6px}
     .brand span{display:none}
     nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:6px;padding-bottom:4px}
+    nav::-webkit-scrollbar{height:4px}
     .nav-group{display:none}
-    .nav-btn{width:auto;padding:7px 10px;font-size:12.5px}
+    .nav-btn{width:auto;padding:7px 11px;font-size:12.5px}
     .nav-btn .ico{display:none}
     .side-foot{display:none}
-    main{padding:14px 12px 40px}
-    .topbar h2{font-size:17px}
-    .lib-table{min-width:760px}
+    .table-wrap{max-height:none}
+    .lib-table{min-width:720px}
+  }
+
+  @media (max-width:768px){
+    body{font-size:13.5px}
+    main{padding:12px 11px 36px}
+    .kpi-grid{grid-template-columns:repeat(2,1fr);gap:9px}
+    .kpi{padding:10px 12px}
+    .kpi .k{font-size:10.5px}
+    .grid-2{grid-template-columns:1fr}
+    .card{padding:12px 13px}
+    .card-head h3{font-size:13px}
+    .topbar h2{font-size:16.5px}
+    .topbar p{font-size:11.5px}
+    .search{max-width:none;width:100%;flex-basis:100%}
+    .watch-grid{grid-template-columns:1fr}
+    .lib-table{min-width:640px;font-size:12px}
+    .hint{font-size:10.5px}
+  }
+
+  @media (max-width:400px){
+    .kpi-grid{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -151,11 +200,11 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="logo">Q</div>
-      <div><h1>交易复盘工作台</h1><span>CSV 每日更新 · 6 库</span></div>
+      <div><h1>交易复盘工作台</h1><span>CSV 每日更新</span></div>
     </div>
     <nav>
       <div class="nav-group">概览</div>
-      <button class="nav-btn active" data-view="overview"><span class="ico">▦</span>总览看板</button>
+      <button class="nav-btn active" data-view="summary"><span class="ico">▦</span>总结</button>
       <div class="nav-group">每日数据库</div>
       <button class="nav-btn" data-view="market"><span class="ico">▤</span>大盘日志</button>
       <button class="nav-btn" data-view="sector"><span class="ico">◈</span>板块龙头</button>
@@ -164,40 +213,35 @@
       <button class="nav-btn" data-view="long"><span class="ico">◫</span>长线操盘局</button>
       <button class="nav-btn" data-view="short"><span class="ico">◧</span>短线操作局</button>
       <button class="nav-btn" data-view="ledger"><span class="ico">▥</span>交易流水库</button>
-      <div class="nav-group">资讯</div>
-      <button class="nav-btn" data-view="news"><span class="ico">◔</span>新闻资讯</button>
-      <button class="nav-btn" data-view="reports"><span class="ico">◕</span>研报中心</button>
     </nav>
-    <div class="side-foot"><span class="dot"></span>数据文件已接入<br>替换同名 CSV 即可更新</div>
+    <div class="side-foot"><span class="dot"></span>6 个 CSV 可替换<br>上传同名文件即更新</div>
   </aside>
 
   <main>
     <div class="topbar">
       <div>
-        <h2 id="page-title">总览看板</h2>
-        <p id="page-sub">交易统计、纪律复盘与最新盘面</p>
+        <h2 id="page-title">总结</h2>
+        <p id="page-sub">交易绩效、纪律执行与最新盘面</p>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="topbar-right">
         <span class="badge" id="src-badge">数据源：内置</span>
         <span class="clock" id="clock">--:--:--</span>
         <button class="btn ghost" id="reload">重新加载</button>
       </div>
     </div>
 
-    <section id="view-overview"></section>
+    <section id="view-summary"></section>
     <section id="view-market" class="hidden"></section>
     <section id="view-sector" class="hidden"></section>
     <section id="view-pre" class="hidden"></section>
     <section id="view-long" class="hidden"></section>
     <section id="view-short" class="hidden"></section>
     <section id="view-ledger" class="hidden"></section>
-    <section id="view-news" class="hidden"></section>
-    <section id="view-reports" class="hidden"></section>
   </main>
 </div>
 
 <script>
-/* ================= 基础工具 ================= */
+/* ================= 工具函数 ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -205,9 +249,10 @@ const toNum = s => {
   const m = String(s ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/);
   return m ? parseFloat(m[0]) : null;
 };
-const money = n => (n >= 0 ? '+' : '-') + Math.abs(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = n => (n >= 0 ? '+' : '-') + Math.abs(n).toLocaleString('zh-CN',
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/* ================= 内置数据（CSV 未上传时的兜底） ================= */
+/* ================= 内置兜底数据 ================= */
 const EMBEDDED = {
 market: `【表四：大盘资金日志】,,,,,,
 日期,两市成交额,涨跌家数,涨幅前三,资金流入前三,资金流出前三,盘面定性
@@ -362,26 +407,12 @@ ledger: `交易日期,股票代码,股票名称,操作类型,成交价格,成交
 
 /* ================= 库定义 ================= */
 const LIB_DEFS = [
-  { key:'market', title:'大盘日志', cn:'大盘日志.csv', file:'market_log.csv', desc:'两市成交额 / 涨跌家数 / 资金流向 / 盘面定性' },
-  { key:'sector', title:'板块龙头', cn:'每日板块龙头追踪.csv', file:'sector_leaders.csv', desc:'每日板块排名与行业龙头表现' },
-  { key:'pre',    title:'盘前观测池', cn:'盘前观测池.csv', file:'premarket_watch.csv', desc:'候选标的、买点与触发动作' },
-  { key:'long',   title:'长线操盘局', cn:'长线操盘局.csv', file:'long_positions.csv', desc:'轨道 A/B 持仓、止损与操作记录' },
-  { key:'short',  title:'短线操作局', cn:'短线操作局.csv', file:'short_positions.csv', desc:'短线仓、时间纪律与双止盈位' },
-  { key:'ledger', title:'交易流水库', cn:'交易流水库.csv', file:'trade_ledger.csv', desc:'逐笔成交、盈亏与是否按计划' }
-];
-
-/* ================= 内置资讯 ================= */
-const NEWS = [
-  { time:'2026-11-18 09:12', source:'财新网', tag:'宏观', title:'央行开展 4,500 亿元 MLF 操作，市场流动性维持宽松', sum:'本月 MLF 净投放 1,200 亿元，为连续第三个月净投放。' },
-  { time:'2026-11-18 08:40', source:'证券时报', tag:'政策', title:'证监会就程序化交易新规征求意见，强化异常交易监测', sum:'新规拟对高频报撤单设置更明确的监控指标。' },
-  { time:'2026-11-18 07:55', source:'Reuters', tag:'海外', title:'Fed 会议纪要显示官员对 12 月降息路径存在分歧', sum:'市场对 12 月降息 25bp 的定价由 78% 回落至 61%。' },
-  { time:'2026-11-18 06:20', source:'Bloomberg', tag:'科技', title:'英伟达新一代 AI 加速卡量产进度提前，供应链备货上调', sum:'相关封测与散热供应链四季度订单能见度提升。' },
-  { time:'2026-11-17 17:30', source:'上证报', tag:'公司', title:'宁德时代：与欧洲车企签订 5 年期动力电池供货协议', sum:'预计自 2027 年起分批交付。' }
-];
-const REPORTS = [
-  { org:'中信证券', rating:'买入', target:'320.00', date:'2026-11-18', title:'宁德时代：储能与动力双轮驱动，全球化产能进入兑现期', sum:'上调 2027 年出货量预测至 620GWh，给予 22 倍 PE。' },
-  { org:'华泰证券', rating:'买入', target:'118.00', date:'2026-11-18', title:'中芯国际：成熟制程稼动率回升，国产替代逻辑强化', sum:'Q3 稼动率环比提升 5.2pct 至 92%。' },
-  { org:'招商证券', rating:'增持', target:'1880.00', date:'2026-11-17', title:'贵州茅台：渠道库存去化顺利，价格体系维持稳定', sum:'飞天批价稳定在 2,150 元附近。' }
+  { key:'market', title:'大盘日志',   cn:'大盘日志.csv',         file:'market_log.csv' },
+  { key:'sector', title:'板块龙头',   cn:'每日板块龙头追踪.csv', file:'sector_leaders.csv' },
+  { key:'pre',    title:'盘前观测池', cn:'盘前观测池.csv',       file:'premarket_watch.csv' },
+  { key:'long',   title:'长线操盘局', cn:'长线操盘局.csv',       file:'long_positions.csv' },
+  { key:'short',  title:'短线操作局', cn:'短线操作局.csv',       file:'short_positions.csv' },
+  { key:'ledger', title:'交易流水库', cn:'交易流水库.csv',       file:'trade_ledger.csv' }
 ];
 
 /* ================= CSV 解析 ================= */
@@ -421,8 +452,8 @@ function toTable(text){
 /* ================= 数据加载 ================= */
 const store = {};
 
-async function fetchLib(def){
-  const cands = [def.cn, def.file, 'data/' + def.cn, 'data/' + def.file];
+async function fetchCSV(cn, file){
+  const cands = [cn, file, 'data/' + cn, 'data/' + file];
   for (const p of cands){
     try {
       const res = await fetch(encodeURI(p) + '?v=' + Date.now(), { cache:'no-store' });
@@ -431,21 +462,21 @@ async function fetchLib(def){
       if (!txt || txt.trim().startsWith('<')) continue;
       const t = toTable(txt);
       if (t.rows.length) return { ...t, source:p };
-    } catch (e) { /* 继续尝试下一个名字 */ }
+    } catch (e) { /* 尝试下一个候选文件名 */ }
   }
   return null;
 }
 
 async function loadAll(){
-  let csvCount = 0;
+  let ok = 0;
   for (const def of LIB_DEFS){
-    const got = await fetchLib(def);
-    if (got){ store[def.key] = got; csvCount++; }
+    const got = await fetchCSV(def.cn, def.file);
+    if (got){ store[def.key] = got; ok++; }
     else { store[def.key] = { ...toTable(EMBEDDED[def.key]), source:'内置示例' }; }
   }
   const badge = $('#src-badge');
-  if (csvCount){
-    badge.textContent = `已接入 ${csvCount}/${LIB_DEFS.length} 个 CSV`;
+  if (ok){
+    badge.textContent = `已接入 ${ok}/${LIB_DEFS.length} 个 CSV`;
     badge.classList.add('blue');
   } else {
     badge.textContent = '数据源：内置示例';
@@ -453,8 +484,8 @@ async function loadAll(){
   }
 }
 
-/* ================= 表格渲染 ================= */
-const isNumCol = h => /价格|成本|盈亏|数量|成交|股|亿|%.*/.test(h + '') && !/逻辑|理由/.test(h);
+/* ================= 通用表格渲染 ================= */
+const isNumCol = h => /价格|成本|盈亏|数量|成交|股|亿/.test(String(h)) && !/逻辑|理由/.test(String(h));
 
 function opTag(v){
   if (/买入|加仓|建仓|低吸/.test(v)) return 'buy';
@@ -491,7 +522,7 @@ function tableHTML(headers, rows){
   return head + `<tbody>${body}</tbody>`;
 }
 
-/* ================= 各库视图 ================= */
+/* ================= 表格类视图 ================= */
 function renderLibView(def){
   const d = store[def.key];
   const el = $('#view-' + def.key);
@@ -499,15 +530,13 @@ function renderLibView(def){
 
   if (def.key === 'market' && d.rows.length){
     const last = d.rows[d.rows.length - 1];
-    const iDate = d.headers.findIndex(h => h.includes('日期'));
-    const iAmt = d.headers.findIndex(h => h.includes('成交额'));
-    const iRate = d.headers.findIndex(h => h.includes('涨跌家数'));
-    const iDesc = d.headers.findIndex(h => h.includes('定性'));
-    banner = `<div class="banner">
-      <div class="t">最新盘面 · ${esc(last[iDate] || '')}</div>
-      <div class="m">${esc(last[iDesc] || '—')}</div>
-      <div class="t" style="margin-top:6px">
-        成交额 ${esc(last[iAmt] || '—')} · 涨跌家数 ${esc(last[iRate] || '—')}
+    const i = n => d.headers.findIndex(h => h.includes(n));
+    banner = `<div class="banner" style="margin-bottom:12px">
+      <div class="t">最新盘面 · ${esc(last[i('日期')] || '')}</div>
+      <div class="m">${esc(last[i('定性')] || '—')}</div>
+      <div class="meta">
+        <span>成交额 <b>${esc(last[i('成交额')] || '—')}</b></span>
+        <span>涨跌家数 <b>${esc(last[i('涨跌家数')] || '—')}</b></span>
       </div>
     </div>`;
   }
@@ -524,11 +553,11 @@ function renderLibView(def){
         ${d.headers.map((h, i) => (i === iName || i === iPrice || !r[i]) ? '' :
           `<div class="row"><span>${esc(h)}</span>${esc(r[i])}</div>`).join('')}
       </div>`).join('');
-    banner = `<div class="watch-grid" style="margin-bottom:14px">${cards}</div>`;
+    banner = `<div class="watch-grid" style="margin-bottom:12px">${cards}</div>`;
   }
 
   const filters = def.key === 'ledger' ? `
-    <div class="tools" style="margin:0">
+    <div class="tools">
       <button class="chip active" data-f="all">全部</button>
       <button class="chip" data-f="plan">按计划</button>
       <button class="chip" data-f="unplan">未按计划</button>
@@ -541,14 +570,17 @@ function renderLibView(def){
     <div class="card">
       <div class="card-head">
         <h3>${def.title} <small>${d.rows.length} 条 · ${esc(d.source)}</small></h3>
-        ${filters}
-        <input class="search" id="q-${def.key}" placeholder="在表格中搜索…">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          ${filters}
+          <input class="search" id="q-${def.key}" placeholder="搜索…">
+        </div>
       </div>
-      <div class="table-wrap"><table class="lib-table" id="tb-${def.key}">${tableHTML(d.headers, d.rows)}</table></div>
-      <p class="hint">更新文件：<code>${def.cn}</code>（仓库根目录）或 <code>data/${def.file}</code>。替换后刷新页面即可。</p>
+      <div class="table-wrap">
+        <table class="lib-table" id="tb-${def.key}">${tableHTML(d.headers, d.rows)}</table>
+      </div>
+      <p class="hint">更新文件：<code>${def.cn}</code>（仓库根目录）或 <code>data/${def.file}</code></p>
     </div>`;
 
-  const repaint = rows => { $('#tb-' + def.key).innerHTML = tableHTML(d.headers, rows); };
   let filterFn = () => true;
 
   if (def.key === 'ledger'){
@@ -571,71 +603,104 @@ function renderLibView(def){
   function apply(){
     const q = ($('#q-' + def.key).value || '').trim().toLowerCase();
     const rows = d.rows.filter(r => filterFn(r) && (!q || r.join(' ').toLowerCase().includes(q)));
-    repaint(rows);
+    $('#tb-' + def.key).innerHTML = tableHTML(d.headers, rows);
   }
   $('#q-' + def.key).addEventListener('input', apply);
 }
 
-/* ================= 总览 ================= */
-function renderOverview(){
+/* ================= 总结页 ================= */
+function renderSummary(){
   const L = store.ledger;
   const h = L.headers;
-  const iName = h.findIndex(x => x.includes('名称'));
-  const iPlan = h.findIndex(x => x.includes('按计划'));
-  const iPL = h.findIndex(x => x.includes('盈亏'));
-  const iAct = h.findIndex(x => x.includes('操作'));
+  const iName  = h.findIndex(x => x.includes('名称'));
+  const iCode  = h.findIndex(x => x.includes('代码'));
+  const iAct   = h.findIndex(x => x.includes('操作'));
+  const iDate  = h.findIndex(x => x.includes('日期'));
+  const iPrice = h.findIndex(x => x.includes('成交价格'));
+  const iQty   = h.findIndex(x => x.includes('成交数量'));
+  const iPlan  = h.findIndex(x => x.includes('按计划'));
+  const iPL    = h.findIndex(x => x.includes('盈亏'));
   const iState = h.findIndex(x => x.includes('状态'));
-  const iCode = h.findIndex(x => x.includes('代码'));
 
   let total = 0, wins = 0, losses = 0, plannedPnl = 0, unplannedPnl = 0;
   let planYes = 0, planNo = 0, closed = 0;
-  let biggestLoss = null, biggestWin = null;
-  const openSet = new Set();
+  let biggestWin = null, biggestLoss = null;
+  const openMap = new Map();
 
   L.rows.forEach(r => {
     const pnl = toNum(r[iPL]);
     const isPlan = (r[iPlan] || '').trim();
-    if (isPlan === '是') planYes++; else if (isPlan === '否') planNo++;
+    if (isPlan === '是') planYes++;
+    else if (isPlan === '否') planNo++;
+
     if (pnl !== null){
       closed++;
       total += pnl;
-      if (pnl > 0){ wins++; plannedPnl += isPlan === '是' ? 0 : 0; }
+      if (pnl > 0) wins++;
       if (pnl < 0) losses++;
-      if (isPlan === '是') plannedPnl += pnl; else unplannedPnl += pnl;
-      if (!biggestLoss || pnl < biggestLoss.pnl) biggestLoss = { pnl, name: r[iName] };
+      if (isPlan === '是') plannedPnl += pnl;
+      else unplannedPnl += pnl;
       if (!biggestWin || pnl > biggestWin.pnl) biggestWin = { pnl, name: r[iName] };
+      if (!biggestLoss || pnl < biggestLoss.pnl) biggestLoss = { pnl, name: r[iName] };
     }
-    if ((r[iState] || '').includes('持仓中') && r[iCode]) openSet.add(r[iCode]);
+    if ((r[iState] || '').includes('持仓中') && r[iCode]) openMap.set(r[iCode], r);
   });
 
   const winRate = (wins + losses) ? (wins / (wins + losses) * 100) : 0;
   const planRate = (planYes + planNo) ? (planYes / (planYes + planNo) * 100) : 0;
+  const avgPnl = closed ? total / closed : 0;
+  const noPlanPct = (planYes + planNo) ? (planNo / (planYes + planNo) * 100) : 0;
 
   const M = store.market;
   const mLast = M.rows[M.rows.length - 1] || [];
   const mi = n => M.headers.findIndex(x => x.includes(n));
   const mDate = mLast[mi('日期')] || '—';
   const mDesc = mLast[mi('定性')] || '—';
-  const mAmt = mLast[mi('成交额')] || '—';
+  const mAmt  = mLast[mi('成交额')] || '—';
   const mRate = mLast[mi('涨跌家数')] || '—';
-  const mIn = mLast[mi('流入')] || '—';
-  const mOut = mLast[mi('流出')] || '—';
+  const mIn   = mLast[mi('流入')] || '—';
+  const mOut  = mLast[mi('流出')] || '—';
 
-  const srcRows = LIB_DEFS.map(d => `
+  const openRows = [...openMap.values()].map(r => `
     <tr>
-      <td>${d.title}</td>
-      <td style="color:#7f92a8">${esc(store[d.key].source)}</td>
-      <td style="text-align:right">${store[d.key].rows.length}</td>
-      <td style="text-align:right;color:${store[d.key].source === '内置示例' ? '#f0b429' : '#57d9ad'}">
-        ${store[d.key].source === '内置示例' ? '未接入' : '已接入'}</td>
+      <td><b>${esc(r[iName] || '')}</b>
+        <span style="color:#5c6d82;font-size:11px">${esc(r[iCode] || '')}</span></td>
+      <td><span class="pill ${opTag(r[iAct] || '') || 'watch'}">${esc(r[iAct] || '')}</span></td>
+      <td class="num">${esc(r[iQty] || '')}</td>
+      <td class="num">${esc(r[iPrice] || '')}</td>
+      <td>${esc(r[iDate] || '')}</td>
+      <td>${esc(r[iState] || '')}</td>
     </tr>`).join('');
 
-  $('#view-overview').innerHTML = `
+  const P = store.pre;
+  const pi = n => P.headers.findIndex(x => x.includes(n));
+  const watchCards = P.rows.map(r => `
+    <div class="watch">
+      <div class="w-top">
+        <span class="w-name">${esc(r[pi('标的')] || '')}</span>
+        <span class="w-price">${esc(r[pi('价格')] || '')}</span>
+      </div>
+      <div class="row"><span>设定买点</span>${esc(r[pi('买点')] || '—')}</div>
+      <div class="row"><span>触发动作</span>${esc(r[pi('触发')] || '—')}</div>
+    </div>`).join('') || '<p class="hint">暂无观测标的</p>';
+
+  const srcRows = LIB_DEFS.map(d => {
+    const s = store[d.key].source;
+    return `<tr>
+      <td>${d.title}</td>
+      <td style="color:#7f92a8">${esc(s)}</td>
+      <td class="num" style="text-align:right">${store[d.key].rows.length}</td>
+      <td style="text-align:right;color:${s === '内置示例' ? '#f0b429' : '#57d9ad'}">
+        ${s === '内置示例' ? '未接入' : '已接入'}</td>
+    </tr>`;
+  }).join('');
+
+  $('#view-summary').innerHTML = `
     <div class="kpi-grid">
       <div class="kpi">
         <div class="k">已实现盈亏合计</div>
         <div class="v ${total >= 0 ? 'up' : 'down'}">${money(total)}</div>
-        <div class="s">${closed} 笔有盈亏记录</div>
+        <div class="s">${closed} 笔已平仓</div>
       </div>
       <div class="kpi">
         <div class="k">胜率</div>
@@ -648,98 +713,96 @@ function renderOverview(){
         <div class="s">${planYes} 是 / ${planNo} 否</div>
       </div>
       <div class="kpi">
-        <div class="k">当前持仓标的</div>
-        <div class="v">${openSet.size}</div>
-        <div class="s">来自流水库状态字段</div>
+        <div class="k">当前持仓</div>
+        <div class="v">${openMap.size}</div>
+        <div class="s">只标的</div>
       </div>
       <div class="kpi">
-        <div class="k">最新交易日</div>
-        <div class="v" style="font-size:16px">${esc(mDate)}</div>
-        <div class="s">${esc(mAmt)}</div>
+        <div class="k">最大单笔盈利</div>
+        <div class="v up" style="font-size:17px">${biggestWin ? money(biggestWin.pnl) : '—'}</div>
+        <div class="s">${biggestWin ? esc(biggestWin.name) : '—'}</div>
+      </div>
+      <div class="kpi">
+        <div class="k">最大单笔亏损</div>
+        <div class="v down" style="font-size:17px">${biggestLoss ? money(biggestLoss.pnl) : '—'}</div>
+        <div class="s">${biggestLoss ? esc(biggestLoss.name) : '—'}</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>最新盘面定性</h3></div>
+        <div class="t" style="font-size:11px;color:var(--muted)">${esc(mDate)}</div>
+        <div style="font-size:clamp(14px,1.2vw,16px);font-weight:700;margin-top:5px;line-height:1.5">
+          ${esc(mDesc)}
+        </div>
+        <div class="banner" style="background:none;border:none;padding:0;margin-top:9px">
+          <div class="meta" style="margin-top:0">
+            <span>成交额 <b>${esc(mAmt)}</b></span>
+            <span>涨跌家数 <b>${esc(mRate)}</b></span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#8fa3ba;margin-top:9px;line-height:1.85">
+          流入：${esc(mIn)}<br>流出：${esc(mOut)}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>纪律复盘要点 <small>自动计算</small></h3></div>
+        <ul class="insights">
+          <li><b>计划内交易</b>合计 <b class="${plannedPnl >= 0 ? 'up' : 'down'}">${money(plannedPnl)}</b>，
+              <b>计划外交易</b>合计 <b class="${unplannedPnl >= 0 ? 'up' : 'down'}">${money(unplannedPnl)}</b>。</li>
+          <li>${planNo} 笔属于「未按计划」，占总记录 <b>${noPlanPct.toFixed(0)}%</b>，
+              ${planNo > 0 ? '这类交易通常是回撤的主要来源。' : '纪律执行良好。'}</li>
+          <li>胜率 <b>${winRate.toFixed(1)}%</b>，已平仓 ${closed} 笔，平均单笔
+              <b class="${avgPnl >= 0 ? 'up' : 'down'}">${closed ? money(avgPnl) : '—'}</b>。</li>
+          <li>当前市场底色：<b>${esc(mDesc)}</b>，
+              ${mDesc.includes('缩量') ? '缩量环境优先控制仓位。' : '关注量能能否延续。'}</li>
+        </ul>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>最新盘面定性</h3></div>
-      <div class="m" style="font-size:15px;font-weight:700">${esc(mDesc)}</div>
-      <div style="font-size:12.5px;color:#7f92a8;margin-top:8px;line-height:1.9">
-        涨跌家数：${esc(mRate)}<br>
-        资金流入：${esc(mIn)}<br>
-        资金流出：${esc(mOut)}
-      </div>
+      <div class="card-head"><h3>当前持仓 <small>取自流水库状态字段</small></h3></div>
+      ${openRows ? `<div class="table-wrap" style="max-height:none">
+        <table class="lib-table">
+          <thead><tr>
+            <th>标的</th><th>最近动作</th><th style="text-align:right">数量</th>
+            <th style="text-align:right">成交价</th><th>日期</th><th>状态</th>
+          </tr></thead>
+          <tbody>${openRows}</tbody>
+        </table>
+      </div>` : '<p class="hint">当前无持仓记录</p>'}
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>纪律复盘要点 <small>自动计算</small></h3></div>
-      <ul class="insights">
-        <li><b>计划内交易</b>合计 <b class="${plannedPnl >= 0 ? 'up' : 'down'}">${money(plannedPnl)}</b>，
-            <b>计划外交易</b>合计 <b class="${unplannedPnl >= 0 ? 'up' : 'down'}">${money(unplannedPnl)}</b>。
-            ${unplannedPnl < plannedPnl ? '说明按纪律执行的部分明显优于临场决断。' : '计划外操作贡献了更多收益，但仍需注意运气成分。'}</li>
-        <li>最大单笔盈利：<b>${biggestWin ? esc(biggestWin.name) + ' ' + money(biggestWin.pnl) : '—'}</b>；
-            最大单笔亏损：<b>${biggestLoss ? esc(biggestLoss.name) + ' ' + money(biggestLoss.pnl) : '—'}</b>。</li>
-        <li>共 ${planYes + planNo} 笔有纪律标记，其中 <b>${planNo}</b> 笔属于「未按计划」，
-            ${planNo > 0 ? '这类交易往往是亏损的主要来源，建议在盘前观测池中提前锁定触发条件。' : '纪律执行良好。'}</li>
-        <li>当前市场底色：<b>${esc(mDesc)}</b>，${mDesc.includes('缩量') ? '缩量环境下优先控制仓位、减少追高。' : '关注量能是否延续。'}</li>
-      </ul>
+      <div class="card-head"><h3>盘前观测池</h3></div>
+      <div class="watch-grid">${watchCards}</div>
     </div>
 
     <div class="card">
       <div class="card-head"><h3>数据文件接入状态</h3></div>
-      <table class="src-table">
-        <thead><tr><th>数据库</th><th>当前来源</th><th style="text-align:right">记录数</th><th style="text-align:right">状态</th></tr></thead>
-        <tbody>${srcRows}</tbody>
-      </table>
-      <p class="hint">把同名 CSV 上传到仓库根目录后刷新，来源会自动切换为文件名；未上传时使用内置示例数据。</p>
-    </div>`;
-}
-
-/* ================= 新闻 / 研报 ================= */
-function renderNews(){
-  $('#view-news').innerHTML = `
-    <div class="card">
-      <div class="card-head"><h3>新闻资讯 <small>点击展开摘要</small></h3></div>
-      ${NEWS.map(n => `
-        <div class="news-item">
-          <div class="news-meta"><span class="tag">${esc(n.tag)}</span><span>${esc(n.time)}</span><span>${esc(n.source)}</span></div>
-          <div class="news-title">${esc(n.title)}</div>
-          <div class="news-sum">${esc(n.sum)}</div>
-        </div>`).join('')}
-      <p class="hint">如需每日更新资讯，可将新闻整理为 <code>news.csv</code>（列：时间,来源,标签,标题,摘要）后联系我接入。</p>
-    </div>`;
-  $$('#view-news .news-item').forEach(el => el.addEventListener('click', () => el.classList.toggle('open')));
-}
-
-function renderReports(){
-  $('#view-reports').innerHTML = `
-    <div class="card">
-      <div class="card-head"><h3>研报中心 <small>机构评级与目标价</small></h3></div>
-      <div class="reports">
-        ${REPORTS.map(r => `
-          <div class="report">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span style="font-size:12px;color:#9dc2ff;font-weight:700">${esc(r.org)}</span>
-              <span class="pill ${pillFor(r.rating)}">${esc(r.rating)}</span>
-            </div>
-            <h4>${esc(r.title)}</h4>
-            <div class="r-foot"><span>${esc(r.date)}</span><span>目标价 ${esc(r.target)}</span></div>
-          </div>`).join('')}
+      <div class="table-wrap" style="max-height:none">
+        <table class="lib-table">
+          <thead><tr>
+            <th>数据库</th><th>当前来源</th>
+            <th style="text-align:right">记录数</th><th style="text-align:right">状态</th>
+          </tr></thead>
+          <tbody>${srcRows}</tbody>
+        </table>
       </div>
-      <p class="hint">可整理为 <code>reports.csv</code>（列：机构,评级,目标价,日期,标题,摘要）实现每日上传更新。</p>
     </div>`;
 }
-const pillFor = r => r === '买入' ? 'buy' : r === '增持' ? 'hold' : 'watch';
 
 /* ================= 视图切换 ================= */
 const TITLES = {
-  overview:['总览看板','交易统计、纪律复盘与最新盘面'],
+  summary:['总结','交易绩效、纪律执行与最新盘面'],
   market:['大盘日志','两市成交额、涨跌家数、资金流向与盘面定性'],
   sector:['板块龙头','每日板块排名与行业龙头表现'],
   pre:['盘前观测池','候选标的、核心锚点与触发动作'],
   long:['长线操盘局','轨道 A/B 持仓、止损与操作记录'],
   short:['短线操作局','短线仓、时间纪律与双止盈位'],
-  ledger:['交易流水库','逐笔成交、盈亏与是否按计划'],
-  news:['新闻资讯','每日信息面跟踪'],
-  reports:['研报中心','机构评级与目标价汇总']
+  ledger:['交易流水库','逐笔成交、盈亏与是否按计划']
 };
 const VIEWS = Object.keys(TITLES);
 
@@ -752,18 +815,18 @@ function switchView(v){
 }
 $$('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
 
-/* ================= 时钟 & 刷新 ================= */
+/* ================= 时钟与启动 ================= */
 function tick(){
   const d = new Date(), p = n => String(n).padStart(2, '0');
-  $('#clock').textContent = `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  $('#clock').textContent =
+    `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ` +
+    `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
 async function renderAll(){
   await loadAll();
   LIB_DEFS.forEach(renderLibView);
-  renderOverview();
-  renderNews();
-  renderReports();
+  renderSummary();
 }
 
 $('#reload').addEventListener('click', async () => {
@@ -773,10 +836,9 @@ $('#reload').addEventListener('click', async () => {
   btn.textContent = '重新加载';
 });
 
-/* ================= 启动 ================= */
 (async function init(){
   await renderAll();
-  switchView('overview');
+  switchView('summary');
   tick();
   setInterval(tick, 1000);
 })();
