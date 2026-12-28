@@ -96,10 +96,14 @@
   .search{flex:1;min-width:130px;max-width:260px;padding:6px 11px;border-radius:8px;background:var(--panel2);
     border:1px solid var(--line);color:var(--text);font-size:12.5px;font-family:inherit;outline:none}
   .search:focus{border-color:rgba(76,141,255,.5)}
+  .sel{padding:7px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);
+    color:var(--text);font-size:12.5px;font-family:inherit;outline:none;max-width:100%;cursor:pointer}
   .btn{padding:6px 13px;border-radius:8px;border:1px solid rgba(76,141,255,.4);background:rgba(76,141,255,.14);
     color:#cfe0ff;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
   .btn:hover{background:rgba(76,141,255,.24)}
   .btn.ghost{border-color:var(--line);background:var(--panel2);color:var(--muted);font-weight:400}
+  .btn.danger{border-color:rgba(255,77,94,.42);background:rgba(255,77,94,.12);color:#ff8b96}
+  .btn.danger:hover{background:rgba(255,77,94,.22)}
 
   /* ================= 表格 ================= */
   .table-wrap{overflow:auto;max-height:calc(100vh - 210px);border-radius:11px;
@@ -149,6 +153,36 @@
   .watch .row{font-size:12px;color:#b6c6da;margin-top:4px;line-height:1.65}
   .watch .row span{color:#5c6d82;margin-right:5px}
 
+  /* ================= 弹窗 ================= */
+  .modal{position:fixed;inset:0;background:rgba(4,7,12,.72);backdrop-filter:blur(6px);
+    display:none;place-items:center;padding:18px;z-index:60}
+  .modal.show{display:grid}
+  .modal-box{width:min(720px,100%);max-height:86vh;overflow:auto;background:var(--panel);
+    border:1px solid var(--line);border-radius:16px;padding:20px 22px;position:relative;
+    box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  .modal-box h3{font-size:15px;font-weight:700;margin-bottom:12px;padding-right:34px}
+  .modal-box .close{position:absolute;top:12px;right:14px;width:28px;height:28px;border-radius:8px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+    font-size:14px;line-height:1;font-family:inherit}
+  .modal-box .close:hover{color:#fff}
+  .field-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .field-row .lbl{font-size:12px;color:var(--muted);white-space:nowrap}
+  .field-row .tip{font-size:11px;color:#586880}
+  .m-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .del-list{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+  .del-row{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;
+    border-bottom:1px solid rgba(29,40,54,.6);font-size:12.5px;cursor:pointer;color:#cfdaea}
+  .del-row:last-child{border-bottom:none}
+  .del-row:hover{background:rgba(76,141,255,.06)}
+  .del-row input{margin-top:3px;accent-color:#4c8dff;cursor:pointer}
+  .del-row span{word-break:break-word}
+  .exp-list{display:flex;flex-direction:column;gap:8px}
+  .exp-row{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+  .exp-row b{font-size:13px;font-weight:650}
+  .exp-row span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+
   .hidden{display:none!important}
 
   /* ================= 响应式 ================= */
@@ -188,6 +222,9 @@
     .watch-grid{grid-template-columns:1fr}
     .lib-table{min-width:640px;font-size:12px}
     .hint{font-size:10.5px}
+    .modal{padding:10px}
+    .modal-box{padding:16px 15px}
+    .exp-row{flex-wrap:wrap}
   }
 
   @media (max-width:400px){
@@ -226,6 +263,8 @@
       <div class="topbar-right">
         <span class="badge" id="src-badge">数据源：内置</span>
         <span class="clock" id="clock">--:--:--</span>
+        <button class="btn" id="export-btn">导出数据</button>
+        <button class="btn danger" id="delete-btn">删除数据</button>
         <button class="btn ghost" id="reload">重新加载</button>
       </div>
     </div>
@@ -240,17 +279,51 @@
   </main>
 </div>
 
+<!-- 通用弹窗 -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <button class="close" id="modal-close">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
 <script>
 /* ================= 工具函数 ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => String(s ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toNum = s => {
   const m = String(s ?? '').replace(/,/g, '').match(/-?\d+(\.\d+)?/);
   return m ? parseFloat(m[0]) : null;
 };
 const money = n => (n >= 0 ? '+' : '-') + Math.abs(n).toLocaleString('zh-CN',
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* 行指纹：用于标记被删除的记录 */
+function fp(row){
+  const s = row.join('\u001f');
+  let h = 5381;
+  for (let i = 0; i < s.length; i++){ h = ((h << 5) + h) ^ s.charCodeAt(i); h |= 0; }
+  return (h >>> 0).toString(36) + '-' + s.length;
+}
+
+/* 导出结果 */
+function csvCell(v){
+  const s = String(v ?? '');
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function buildCSV(headers, rows){
+  return '\uFEFF' + [headers, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n');
+}
+function download(name, text, mime = 'text/csv;charset=utf-8'){
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 300);
+}
 
 /* ================= 内置兜底数据 ================= */
 const EMBEDDED = {
@@ -449,6 +522,29 @@ function toTable(text){
   return { headers, rows: rows.slice(hi + 1) };
 }
 
+/* ================= 删除记录持久化 ================= */
+const DEL_KEY = 'trading_deleted_v1';
+let deleted = {};
+
+function loadDeleted(){
+  try {
+    const raw = localStorage.getItem(DEL_KEY);
+    deleted = raw ? (JSON.parse(raw) || {}) : {};
+  } catch (e) { deleted = {}; }
+}
+function saveDeleted(){
+  try { localStorage.setItem(DEL_KEY, JSON.stringify(deleted)); } catch (e) {}
+}
+function applyDeletions(){
+  LIB_DEFS.forEach(def => {
+    const st = store[def.key];
+    if (!st) return;
+    const set = new Set(deleted[def.key] || []);
+    st.rows = st.rawRows.filter(r => !set.has(fp(r)));
+    st.removed = st.rawRows.length - st.rows.length;
+  });
+}
+
 /* ================= 数据加载 ================= */
 const store = {};
 
@@ -462,7 +558,7 @@ async function fetchCSV(cn, file){
       if (!txt || txt.trim().startsWith('<')) continue;
       const t = toTable(txt);
       if (t.rows.length) return { ...t, source:p };
-    } catch (e) { /* 尝试下一个候选文件名 */ }
+    } catch (e) {}
   }
   return null;
 }
@@ -471,8 +567,13 @@ async function loadAll(){
   let ok = 0;
   for (const def of LIB_DEFS){
     const got = await fetchCSV(def.cn, def.file);
-    if (got){ store[def.key] = got; ok++; }
-    else { store[def.key] = { ...toTable(EMBEDDED[def.key]), source:'内置示例' }; }
+    if (got){
+      store[def.key] = { ...got, rawRows: got.rows, rows: got.rows.slice() };
+      ok++;
+    } else {
+      const t = toTable(EMBEDDED[def.key]);
+      store[def.key] = { ...t, rawRows: t.rows, rows: t.rows.slice(), source:'内置示例' };
+    }
   }
   const badge = $('#src-badge');
   if (ok){
@@ -565,11 +666,13 @@ function renderLibView(def){
       <button class="chip" data-f="loss">亏损</button>
     </div>` : '';
 
+  const removedTxt = d.removed ? ` · 已隐藏 ${d.removed} 条` : '';
+
   el.innerHTML = `
     ${banner}
     <div class="card">
       <div class="card-head">
-        <h3>${def.title} <small>${d.rows.length} 条 · ${esc(d.source)}</small></h3>
+        <h3>${def.title} <small>${d.rows.length} 条${removedTxt} · ${esc(d.source)}</small></h3>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           ${filters}
           <input class="search" id="q-${def.key}" placeholder="搜索…">
@@ -685,11 +788,13 @@ function renderSummary(){
     </div>`).join('') || '<p class="hint">暂无观测标的</p>';
 
   const srcRows = LIB_DEFS.map(d => {
-    const s = store[d.key].source;
+    const st = store[d.key];
+    const s = st.source;
+    const hid = st.removed ? ` · 隐藏 ${st.removed}` : '';
     return `<tr>
       <td>${d.title}</td>
       <td style="color:#7f92a8">${esc(s)}</td>
-      <td class="num" style="text-align:right">${store[d.key].rows.length}</td>
+      <td class="num" style="text-align:right">${st.rows.length}${hid}</td>
       <td style="text-align:right;color:${s === '内置示例' ? '#f0b429' : '#57d9ad'}">
         ${s === '内置示例' ? '未接入' : '已接入'}</td>
     </tr>`;
@@ -736,11 +841,9 @@ function renderSummary(){
         <div style="font-size:clamp(14px,1.2vw,16px);font-weight:700;margin-top:5px;line-height:1.5">
           ${esc(mDesc)}
         </div>
-        <div class="banner" style="background:none;border:none;padding:0;margin-top:9px">
-          <div class="meta" style="margin-top:0">
-            <span>成交额 <b>${esc(mAmt)}</b></span>
-            <span>涨跌家数 <b>${esc(mRate)}</b></span>
-          </div>
+        <div class="meta" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-size:11.5px;color:#8fa3ba">
+          <span>成交额 <b>${esc(mAmt)}</b></span>
+          <span>涨跌家数 <b>${esc(mRate)}</b></span>
         </div>
         <div style="font-size:12px;color:#8fa3ba;margin-top:9px;line-height:1.85">
           流入：${esc(mIn)}<br>流出：${esc(mOut)}
@@ -805,8 +908,10 @@ const TITLES = {
   ledger:['交易流水库','逐笔成交、盈亏与是否按计划']
 };
 const VIEWS = Object.keys(TITLES);
+let currentView = 'summary';
 
 function switchView(v){
+  currentView = v;
   VIEWS.forEach(k => $('#view-' + k).classList.toggle('hidden', k !== v));
   $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   $('#page-title').textContent = TITLES[v][0];
@@ -814,6 +919,261 @@ function switchView(v){
   window.scrollTo({ top:0, behavior:'smooth' });
 }
 $$('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+/* ================= 弹窗基础 ================= */
+function closeModal(){ $('#modal').classList.remove('show'); }
+$('#modal-close').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ================= 导出数据 ================= */
+function openExportModal(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+
+  $('#modal-body').innerHTML = `
+    <h3>导出数据</h3>
+    <p class="hint" style="margin:0 0 12px">
+      导出当前有效数据（已剔除隐藏记录）。CSV 带 BOM，可直接用 Excel 打开，也可直接重新上传到仓库覆盖原文件。
+    </p>
+    <div class="exp-list">
+      ${LIB_DEFS.map(def => {
+        const st = store[def.key];
+        const extra = st.removed ? ` · 已隐藏 ${st.removed} 条` : '';
+        return `<div class="exp-row">
+          <div><b>${def.title}</b><span>${st.rows.length} 条${extra}</span></div>
+          <button class="btn ghost" data-exp="${def.key}">导出 CSV</button>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="m-foot">
+      <span style="font-size:11px;color:#586880">CSV 文件名与原文件一致，导出后可直接上传替换</span>
+      <div class="tools">
+        <button class="btn" id="exp-json">导出全部（JSON 备份）</button>
+      </div>
+    </div>`;
+
+  $$('#modal-body [data-exp]').forEach(b => b.addEventListener('click', () => {
+    const def = LIB_DEFS.find(x => x.key === b.dataset.exp);
+    const st = store[def.key];
+    download(def.cn, buildCSV(st.headers, st.rows));
+  }));
+
+  $('#exp-json').addEventListener('click', () => {
+    const payload = { exportedAt: new Date().toISOString(), categories: {} };
+    LIB_DEFS.forEach(def => {
+      const st = store[def.key];
+      payload.categories[def.key] = {
+        title: def.title, file: def.cn, headers: st.headers, rows: st.rows
+      };
+    });
+    download(`交易数据备份_${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  });
+
+  $('#modal').classList.add('show');
+}
+
+/* ================= 删除数据 ================= */
+let modalLib = 'ledger';
+let modalMode = 'event';
+const modalSel = new Set();
+
+function openDeleteModal(){
+  modalLib = LIB_DEFS.some(d => d.key === currentView) ? currentView : 'ledger';
+  modalMode = 'event';
+  modalSel.clear();
+
+  $('#modal-body').innerHTML = `
+    <h3>删除数据</h3>
+    <div class="field-row">
+      <span class="lbl">类别</span>
+      <select id="del-lib" class="sel">
+        ${LIB_DEFS.map(d => `<option value="${d.key}">${d.title}</option>`).join('')}
+      </select>
+      <span class="tip">删除仅在本机生效，可随时恢复</span>
+    </div>
+    <div class="tools" style="margin:12px 0">
+      <button class="chip active" data-mode="event">按事件删除</button>
+      <button class="chip" data-mode="category">按类别删除</button>
+    </div>
+    <div id="del-body"></div>`;
+
+  const selEl = $('#del-lib');
+  selEl.value = modalLib;
+  selEl.addEventListener('change', e => {
+    modalLib = e.target.value;
+    modalSel.clear();
+    renderDelBody();
+  });
+  $$('#modal-body [data-mode]').forEach(b => b.addEventListener('click', () => {
+    modalMode = b.dataset.mode;
+    $$('#modal-body [data-mode]').forEach(x => x.classList.toggle('active', x === b));
+    modalSel.clear();
+    renderDelBody();
+  }));
+
+  renderDelBody();
+  $('#modal').classList.add('show');
+}
+
+function filteredDelRows(){
+  const d = store[modalLib];
+  const q = ($('#del-q')?.value || '').trim().toLowerCase();
+  return q ? d.rows.filter(r => r.join(' ').toLowerCase().includes(q)) : d.rows;
+}
+
+function paintDelList(){
+  const d = store[modalLib];
+  const rows = filteredDelRows();
+  const label = r => r.slice(0, 4).filter(x => String(x).trim() !== '').join(' · ') || '(空行)';
+
+  $('#del-list').innerHTML = rows.length ? rows.map(r => {
+    const k = fp(r);
+    return `<label class="del-row">
+      <input type="checkbox" data-fp="${esc(k)}" ${modalSel.has(k) ? 'checked' : ''}>
+      <span>${esc(label(r))}</span>
+    </label>`;
+  }).join('') : '<p class="hint" style="padding:12px">没有匹配的记录</p>';
+
+  $$('#del-list input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
+    if (cb.checked) modalSel.add(cb.dataset.fp);
+    else modalSel.delete(cb.dataset.fp);
+    $('#del-count').textContent = `已选 ${modalSel.size} 条`;
+  }));
+  $('#del-count').textContent = `已选 ${modalSel.size} 条`;
+}
+
+function renderDelBody(){
+  const d = store[modalLib];
+  const el = $('#del-body');
+  if (!d){ el.innerHTML = ''; return; }
+
+  const removedBtn = (d.removed || 0) > 0
+    ? `<button class="btn ghost" id="del-restore">恢复已删除 ${d.removed} 条</button>`
+    : '';
+
+  if (modalMode === 'event'){
+    el.innerHTML = `
+      <div class="tools">
+        <input class="search" id="del-q" placeholder="搜索日期 / 名称 / 内容…" style="max-width:none;flex:1">
+        <button class="chip" id="del-select-all">全选当前</button>
+        <button class="chip" id="del-clear">清空选择</button>
+      </div>
+      <div class="del-list" id="del-list"></div>
+      <div class="m-foot">
+        <span id="del-count" style="font-size:12px;color:var(--muted)">已选 0 条</span>
+        <div class="tools">
+          ${removedBtn}
+          <button class="btn danger" id="del-do">删除所选</button>
+        </div>
+      </div>`;
+
+    paintDelList();
+
+    $('#del-q').addEventListener('input', paintDelList);
+    $('#del-select-all').addEventListener('click', () => {
+      filteredDelRows().forEach(r => modalSel.add(fp(r)));
+      paintDelList();
+    });
+    $('#del-clear').addEventListener('click', () => {
+      modalSel.clear();
+      paintDelList();
+    });
+    $('#del-do').addEventListener('click', () => {
+      const n = modalSel.size;
+      if (!n){ alert('请先勾选要删除的记录'); return; }
+      if (!confirm(`确认删除 ${n} 条记录？\n删除后可在「恢复已删除」中还原。`)) return;
+      deleted[modalLib] = (deleted[modalLib] || []).concat([...modalSel]);
+      saveDeleted();
+      applyDeletions();
+      renderViews();
+      modalSel.clear();
+      renderDelBody();
+    });
+    const rb = $('#del-restore');
+    if (rb) rb.addEventListener('click', () => {
+      deleted[modalLib] = [];
+      saveDeleted();
+      applyDeletions();
+      renderViews();
+      modalSel.clear();
+      renderDelBody();
+    });
+    return;
+  }
+
+  /* 按类别删除 */
+  el.innerHTML = `
+    <div class="field-row">
+      <span class="lbl">字段</span>
+      <select id="cond-field" class="sel">
+        ${d.headers.map((h, i) => `<option value="${i}">${esc(h)}</option>`).join('')}
+      </select>
+      <span class="lbl">值</span>
+      <select id="cond-val" class="sel"></select>
+    </div>
+    <p class="hint" id="cond-info" style="margin-top:10px"></p>
+    <div class="m-foot">
+      <span style="font-size:11px;color:#586880">整类删除会清空该数据库的全部记录</span>
+      <div class="tools">
+        ${removedBtn}
+        <button class="btn danger" id="cond-del">删除匹配记录</button>
+        <button class="btn danger" id="all-del">删除整个类别（${d.rows.length} 条）</button>
+      </div>
+    </div>`;
+
+  const matchRows = () => {
+    const fi = +$('#cond-field').value;
+    const v = $('#cond-val').value;
+    return d.rows.filter(r => String(r[fi] ?? '').trim() === v);
+  };
+  const updateInfo = () => {
+    $('#cond-info').textContent = `匹配 ${matchRows().length} / ${d.rows.length} 条记录`;
+  };
+  const fillVals = () => {
+    const fi = +$('#cond-field').value;
+    const vals = [...new Set(d.rows.map(r => String(r[fi] ?? '').trim()).filter(Boolean))];
+    $('#cond-val').innerHTML = vals.length
+      ? vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')
+      : '<option value="">（无可用值）</option>';
+    updateInfo();
+  };
+
+  fillVals();
+  $('#cond-field').addEventListener('change', fillVals);
+  $('#cond-val').addEventListener('change', updateInfo);
+
+  $('#cond-del').addEventListener('click', () => {
+    const m = matchRows();
+    if (!m.length){ alert('没有匹配的记录'); return; }
+    if (!confirm(`确认删除匹配的 ${m.length} 条记录？`)) return;
+    deleted[modalLib] = (deleted[modalLib] || []).concat(m.map(fp));
+    saveDeleted();
+    applyDeletions();
+    renderViews();
+    renderDelBody();
+  });
+
+  $('#all-del').addEventListener('click', () => {
+    const title = LIB_DEFS.find(x => x.key === modalLib).title;
+    if (!d.rows.length){ alert('当前类别已无记录'); return; }
+    if (!confirm(`确认删除「${title}」全部 ${d.rows.length} 条记录？`)) return;
+    deleted[modalLib] = (deleted[modalLib] || []).concat(d.rows.map(fp));
+    saveDeleted();
+    applyDeletions();
+    renderViews();
+    renderDelBody();
+  });
+
+  const rb = $('#del-restore');
+  if (rb) rb.addEventListener('click', () => {
+    deleted[modalLib] = [];
+    saveDeleted();
+    applyDeletions();
+    renderViews();
+    renderDelBody();
+  });
+}
 
 /* ================= 时钟与启动 ================= */
 function tick(){
@@ -823,12 +1183,19 @@ function tick(){
     `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
-async function renderAll(){
-  await loadAll();
+function renderViews(){
   LIB_DEFS.forEach(renderLibView);
   renderSummary();
 }
 
+async function renderAll(){
+  await loadAll();
+  applyDeletions();
+  renderViews();
+}
+
+$('#export-btn').addEventListener('click', openExportModal);
+$('#delete-btn').addEventListener('click', openDeleteModal);
 $('#reload').addEventListener('click', async () => {
   const btn = $('#reload');
   btn.textContent = '加载中…';
@@ -837,6 +1204,7 @@ $('#reload').addEventListener('click', async () => {
 });
 
 (async function init(){
+  loadDeleted();
   await renderAll();
   switchView('summary');
   tick();
